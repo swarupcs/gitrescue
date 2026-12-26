@@ -16,7 +16,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
-      - uses: changesets/action@v1
+      - uses: changesets/action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: mkdir artifacts && npm pack ./packages/core ./packages/cli ./packages/mcp --pack-destination artifacts && cp CHANGELOG.md artifacts/
