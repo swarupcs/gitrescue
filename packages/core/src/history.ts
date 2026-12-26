@@ -84,7 +84,7 @@ if(a.yes!==true)throw new RescueError('Confirmation required')
 return locked(r,()=>{
 const {e,argv}=verify()
 r.git(...argv)
-if(r.git('for-each-ref','--format=%(refname)',argv[2]))throw new RescueError('Deletion not verified')
+if(r.git('for-each-ref','--format=%(refname)',argv[3]))throw new RescueError('Deletion not verified')
 return save(r,{...e,status:'undone'})
 })
 }
