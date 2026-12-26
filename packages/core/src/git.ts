@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 export class RescueError extends Error {}
@@ -13,7 +13,13 @@ export class GitError extends RescueError {
     super(message);
   }
 }
-export function run(cwd: string, args: string[], input = "", timeout = 30000) {
+export function run(
+  cwd: string,
+  args: string[],
+  input = "",
+  timeout = 30000,
+  index?: string,
+) {
   const env = { ...process.env };
   for (const key of Object.keys(env)) if (/^GIT_/i.test(key)) delete env[key];
   const r = spawnSync(
@@ -36,6 +42,7 @@ export function run(cwd: string, args: string[], input = "", timeout = 30000) {
       shell: false,
       env: {
         ...env,
+        ...(index ? { GIT_INDEX_FILE: index } : {}),
         GIT_NO_LAZY_FETCH: "1",
         GIT_TERMINAL_PROMPT: "0",
         LC_ALL: "C",
@@ -104,6 +111,19 @@ export class Repo {
       "--ignore-submodules=all",
     );
   }
+  modifiedFiles() {
+    return this.git("diff", "--no-ext-diff", "--name-only", "-z")
+      .split("\0")
+      .filter(Boolean)
+      .map((f) => {
+        try {
+          const st = lstatSync(join(this.root, f), { bigint: true });
+          return [f, String(st.size), String(st.mtimeNs), String(st.ctimeNs)];
+        } catch {
+          return [f, "unavailable"];
+        }
+      });
+  }
   state() {
     return hash(
       JSON.stringify([
@@ -111,6 +131,8 @@ export class Repo {
         this.symbol(),
         this.operations(),
         this.status(),
+        this.git("ls-files", "--stage", "-z"),
+        this.modifiedFiles(),
         this.git("for-each-ref", "--format=%(refname) %(objectname) %(symref)"),
         this.worktrees(),
       ]),

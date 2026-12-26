@@ -7,7 +7,9 @@ import { createGitRescue } from "../packages/core/src/index.js";
 import { changes } from "../packages/core/src/scan.js";
 import { run, GitError } from "../packages/core/src/git.js";
 function fixture(empty = false) {
-  const cwd = mkdtempSync(join(tmpdir(), "git rescue "));
+  const cwd = mkdtempSync(
+    join(mkdtempSync(join(tmpdir(), "rescue-")), "git rescue "),
+  );
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" }).trim();
   git("init", "-b", "main");
@@ -166,3 +168,66 @@ it.skipIf(process.platform === "win32")(
     expect(existsSync(join(cwd, ".git/gitrescue"))).toBe(false);
   },
 );
+it("snapshots and restores staged, unstaged and unusual untracked paths in isolation", () => {
+  const { api, file, git, cwd } = fixture();
+  file("ignore.me\n", ".gitignore");
+  file("secret", "ignore.me");
+  file("staged");
+  git("add", "file");
+  file("unstaged");
+  file("extra", "-literal [x]");
+  const state = () => [
+    readFileSync(join(cwd, ".git/index")),
+    git("show", ":file"),
+    readFileSync(join(cwd, "file"), "utf8"),
+  ];
+  const before = state();
+  const p = api.snapshot({ dryRun: true, untracked: true });
+  if (!("expected" in p)) throw Error();
+  expect(p.files).not.toContain("ignore.me");
+  expect(() =>
+    api.snapshot({ yes: true, untracked: true, expected: "bad" }),
+  ).toThrow();
+  const e = api.snapshot({ yes: true, untracked: true, expected: p.expected });
+  if (!("target" in e)) throw Error();
+  expect(api.inspect(e.id).snapshot).toBe(e.target);
+  const plan = api.restore(e.target, { dryRun: true });
+  if (!("location" in plan)) throw Error();
+  expect(existsSync(plan.location)).toBe(false);
+  expect(() => api.restore(e.target)).toThrow();
+  api.restore(e.target, { yes: true });
+  expect(state()).toEqual(before);
+  expect(git("-C", plan.location, "show", ":file")).toBe("staged");
+  expect(readFileSync(join(plan.location, "file"), "utf8")).toBe("unstaged");
+  expect(readFileSync(join(plan.location, "-literal [x]"), "utf8")).toBe(
+    "extra",
+  );
+  expect(existsSync(join(plan.location, "ignore.me"))).toBe(false);
+  expect(() => api.restore(e.target, { yes: true })).toThrow();
+  expect(api.worktrees()).toHaveLength(2);
+});
+it("supports preferences, typed SDK aliases and wrong branch diagnosis", async () => {
+  const { api, git, cwd, commit } = fixture();
+  const { GitRescue } = await import("../packages/core/src/index.js");
+  git("branch", "release");
+  const hash = commit("misplaced");
+  expect(api.cherryPick(hash, "release").blocked).toBe(false);
+  expect(() => api.cherryPick(hash, "main")).toThrow();
+  expect(() => api.cherryPick(hash, "-d")).toThrow();
+  expect(
+    new GitRescue({ cwd }).planRecovery({
+      type: "commit",
+      commit: hash.slice(0, 9),
+    }).target,
+  ).toBe(hash);
+  expect(() => api.planRecovery({ type: "commit", commit: "bad" })).toThrow();
+  expect(() => api.configure("bad", "true")).toThrow();
+  expect(() => api.configure("deep", "true")).toThrow();
+  api.configure("deep", "true", { dryRun: true });
+  expect(api.preferences().deep).toBe(false);
+  api.configure("deep", "true", { yes: true });
+  expect(api.preferences().deep).toBe(true);
+  git("reset", "--hard", "HEAD~");
+  expect(api.guide().resets.at(-1)?.before).toBe(hash);
+  expect(() => api.restore(hash, { yes: true })).toThrow();
+});

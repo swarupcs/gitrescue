@@ -23,8 +23,13 @@ const record = z.object({
   target: z.string().regex(/^([a-f0-9]{40}|[a-f0-9]{64})$/),
   status: z.enum(["pending", "failed", "complete", "undone"]),
   after: z.string(),
+  snapshot: z.string().optional(),
+  scope: z.string().optional(),
+  restoredTo: z.string().optional(),
+  operation: z.string().optional(),
+  rollbackStatus: z.enum(["pending", "failed", "verified"]).optional(),
 });
-type Entry = z.infer<typeof record>;
+export type Entry = z.infer<typeof record>;
 function folder(r: Repo) {
   const dir = join(r.common, "gitrescue");
   try {
@@ -38,7 +43,7 @@ function folder(r: Repo) {
   }
   return dir;
 }
-function locked<T>(r: Repo, fn: () => T) {
+export function locked<T>(r: Repo, fn: () => T) {
   const dir = folder(r);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const lock = join(dir, "lock");
@@ -49,7 +54,7 @@ function locked<T>(r: Repo, fn: () => T) {
     rmdirSync(lock);
   }
 }
-function save(r: Repo, e: Entry) {
+export function save(r: Repo, e: Entry) {
   const tmp = join(folder(r), randomUUID());
   writeFileSync(tmp, JSON.stringify(e), { flag: "wx", mode: 0o600 });
   renameSync(tmp, join(folder(r), e.id + ".json"));
@@ -128,6 +133,8 @@ export function execute(r: Repo, p: Prepared, a: Approval = {}) {
       ref,
       target,
       status: "pending",
+      operation: safe.type,
+      scope: "commits",
       after: "",
       date: new Date().toISOString(),
     };
@@ -181,9 +188,15 @@ export function undo(r: Repo, id: string, a: Approval = {}) {
   if (a.yes !== true) throw new RescueError("Confirmation required");
   return locked(r, () => {
     const { e, argv } = verify();
-    r.git(...argv);
-    if (r.git("for-each-ref", "--format=%(refname)", argv[3]))
-      throw new RescueError("Deletion not verified");
-    return save(r, { ...e, status: "undone" });
+    save(r, { ...e, rollbackStatus: "pending" });
+    try {
+      r.git(...argv);
+      if (r.git("for-each-ref", "--format=%(refname)", argv[3]))
+        throw new RescueError("Deletion not verified");
+      return save(r, { ...e, status: "undone", rollbackStatus: "verified" });
+    } catch (error) {
+      save(r, { ...e, rollbackStatus: "failed" });
+      throw error;
+    }
   });
 }

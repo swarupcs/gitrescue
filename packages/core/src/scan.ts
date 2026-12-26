@@ -1,4 +1,4 @@
-import { Repo, RescueError } from "./git.js";
+import { run, Repo, RescueError } from "./git.js";
 export interface Filter {
   ref?: string;
   since?: string;
@@ -62,10 +62,20 @@ export function discover(r: Repo, deep = false) {
       const m = line.match(/^unreachable commit ([a-f0-9]+)$/);
       if (m) candidates.add(m[1]);
     }
-  const commits = [...candidates].map((commit) => {
-    const [subject, author, date, p] = r
-      .git("show", "-s", "--format=%s%x00%an%x00%aI%x00%P", commit, "--")
-      .split("\0");
+  const ids = [...candidates];
+  if (!ids.length) return [];
+  const rows = run(
+    r.root,
+    [
+      "log",
+      "--no-walk=unsorted",
+      "--stdin",
+      "--format=%H%x00%s%x00%an%x00%aI%x00%P",
+    ],
+    ids.join("\n") + "\n",
+  ).split("\n");
+  const commits = rows.map((line) => {
+    const [commit, subject, author, date, p] = line.split("\0");
     const parents = p ? p.split(" ") : [];
     return {
       commit,
@@ -84,7 +94,19 @@ export function discover(r: Repo, deep = false) {
     };
   });
   const ancestors = new Set(commits.flatMap((c) => c.parents));
-  return commits.map((c) => ({ ...c, tip: !ancestors.has(c.commit) }));
+  const byId = new Map(commits.map((c) => [c.commit, c]));
+  return commits.map((c) => {
+    const index = byId.get(c.parents[1]);
+    const stash =
+      c.stash ||
+      !!(
+        index &&
+        index.parents.length === 1 &&
+        index.parents[0] === c.parents[0] &&
+        index.subject.startsWith("index on ")
+      );
+    return { ...c, stash, tip: !ancestors.has(c.commit) };
+  });
 }
 export function changes(status: string) {
   const paths = status.split("\0"),
