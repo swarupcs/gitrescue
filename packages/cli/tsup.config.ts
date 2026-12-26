@@ -1,1 +1,1 @@
-export default {noExternal:['@gitrescue/core']}
+export default { noExternal: ["@gitrescue/core"] };

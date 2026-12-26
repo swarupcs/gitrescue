@@ -2,4 +2,4 @@
 - [x] Workspace and SDK
 - [x] CLI
 - [x] Tests and distribution
-- [ ] Documentation and verification
+- [x] Documentation and verification

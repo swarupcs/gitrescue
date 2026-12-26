@@ -1,1 +1,10 @@
-{"compilerOptions":{"target":"ES2023","module":"NodeNext","strict":true,"skipLibCheck":true,"types":["node"]},"include":["packages","tests"]}
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["packages", "tests"]
+}
