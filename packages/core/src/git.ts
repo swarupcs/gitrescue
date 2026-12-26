@@ -9,7 +9,7 @@ constructor(message:string,readonly status:number|null,readonly stdout:string,re
 export function run(cwd:string,args:string[],input='',timeout=30000){
 const env={...process.env}
 for(const key of Object.keys(env))if(/^GIT_/i.test(key))delete env[key]
-const r=spawnSync('git',['--no-optional-locks','--no-replace-objects','--no-lazy-fetch','-c','core.fsmonitor=false','-c','core.hooksPath='+ (process.platform==='win32'?'NUL':'/dev/null'),...args],{cwd,input,timeout,maxBuffer:16777216,encoding:'utf8',shell:false,env:{...env,GIT_TERMINAL_PROMPT:'0',LC_ALL:'C'}})
+const r=spawnSync('git',['--no-optional-locks','--no-replace-objects','-c','core.fsmonitor=false','-c','core.hooksPath='+ (process.platform==='win32'?'NUL':'/dev/null'),...args],{cwd,input,timeout,maxBuffer:16777216,encoding:'utf8',shell:false,env:{...env,GIT_NO_LAZY_FETCH:'1',GIT_TERMINAL_PROMPT:'0',LC_ALL:'C'}})
 if(r.error||r.status!==0)throw new GitError(r.error?.message||r.stderr.trim()||'Git failed: '+args[0],r.status,r.stdout,r.stderr)
 return r.stdout.replace(/\n$/,'')
 }
