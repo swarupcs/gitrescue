@@ -13,7 +13,7 @@
     "changeset": "changeset"
   },
   "devDependencies": {
-    "typescript": "^5.9",
+    "typescript": "^6.0",
     "@types/node": "^22",
     "tsup": "^8",
     "vitest": "^4",
