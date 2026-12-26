@@ -21,6 +21,7 @@ export function run(
   index?: string,
 ) {
   const env = { ...process.env };
+  delete env.OPENAI_API_KEY;
   for (const key of Object.keys(env)) if (/^GIT_/i.test(key)) delete env[key];
   const r = spawnSync(
     "git",

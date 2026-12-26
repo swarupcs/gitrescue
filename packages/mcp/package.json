@@ -1,0 +1,34 @@
+{
+  "name": "@gitrescue/mcp",
+  "type": "module",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Read-only GitRescue MCP server for trusted local repositories",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/swarupcs/gitrescue.git",
+    "directory": "packages/mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "gitrescue-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --clean --config tsup.config.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@gitrescue/core": "workspace:*"
+  }
+}

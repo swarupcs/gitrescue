@@ -20,3 +20,19 @@ if (candidate) {
 - history() lists entries newest first. inspect(id) retrieves one. undo(id,{dryRun:true}) previews removal and undo(id,{yes:true}) rechecks before deleting.
 
 Keep plans in memory and pass them back unchanged. Avoid concurrent writers. The SDK never prompts.
+
+## Additional SDK methods
+
+`new GitRescue({cwd})` exposes the same operations as createGitRescue. Its planRecovery({type,commit,branch}) resolves an unambiguous hexadecimal commit prefix of at least seven digits. The lower-level plan method requires the full ID.
+
+Use guide(), worktrees() and cherryPick(hash,destination) for read-only advice. preferences() reads repository defaults. configure("deep","true",{yes:true}) persists a preference. SDK callers explicitly choose deep scans.
+
+```ts
+const preview = repo.snapshot({ untracked: true, dryRun: true });
+if ("expected" in preview) {
+  console.log(preview.files, preview.expected);
+  // After approval call repo.snapshot({untracked:true, expected:preview.expected, yes:true}).
+}
+```
+
+Use restore(snapshotHash,{dryRun:true}) before restore(snapshotHash,{yes:true}). The returned journal records restoredTo. See the safety model for storage and rollback limits.

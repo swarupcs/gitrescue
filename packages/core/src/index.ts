@@ -58,9 +58,46 @@ export function createGitRescue(cwd = process.cwd()) {
     undo: (id: string, a?: Approval) => undo(r, id, a),
   };
 }
-export interface GitRescue extends ReturnType<typeof createGitRescue> {}
 export class GitRescue {
+  readonly guide;
+  readonly worktrees;
+  readonly preferences;
+  readonly configure;
+  readonly cherryPick;
+  readonly snapshot;
+  readonly restore;
+  readonly planRecovery;
+  readonly scan;
+  readonly timeline;
+  readonly lost;
+  readonly branches;
+  readonly stashes;
+  readonly plan;
+  readonly checkpoint;
+  readonly execute;
+  readonly history;
+  readonly inspect;
+  readonly undo;
   constructor(options: { cwd?: string } = {}) {
-    Object.assign(this, createGitRescue(options.cwd));
+    const api = createGitRescue(options.cwd);
+    this.guide = api.guide;
+    this.worktrees = api.worktrees;
+    this.preferences = api.preferences;
+    this.configure = api.configure;
+    this.cherryPick = api.cherryPick;
+    this.snapshot = api.snapshot;
+    this.restore = api.restore;
+    this.planRecovery = api.planRecovery;
+    this.scan = api.scan;
+    this.timeline = api.timeline;
+    this.lost = api.lost;
+    this.branches = api.branches;
+    this.stashes = api.stashes;
+    this.plan = api.plan;
+    this.checkpoint = api.checkpoint;
+    this.execute = api.execute;
+    this.history = api.history;
+    this.inspect = api.inspect;
+    this.undo = api.undo;
   }
 }

@@ -62,7 +62,10 @@ export function discover(r: Repo, deep = false) {
       const m = line.match(/^unreachable commit ([a-f0-9]+)$/);
       if (m) candidates.add(m[1]);
     }
+  // Both traversals exclude all live refs, so no branch contains these commits.
   const ids = [...candidates];
+  if (ids.some((id) => !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(id)))
+    throw new RescueError("Unexpected commit list");
   if (!ids.length) return [];
   const rows = run(
     r.root,

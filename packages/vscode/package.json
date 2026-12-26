@@ -1,0 +1,49 @@
+{
+  "name": "gitrescue-vscode",
+  "publisher": "gitrescue",
+  "displayName": "GitRescue",
+  "description": "Inspect Git history and recover commits safely on new branches",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "main": "./dist/index.js",
+  "categories": [
+    "SCM Providers"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitrescue.scan",
+        "title": "GitRescue: Diagnose Repository"
+      },
+      {
+        "command": "gitrescue.recover",
+        "title": "GitRescue: Recover Commit"
+      },
+      {
+        "command": "gitrescue.timeline",
+        "title": "GitRescue: Show Timeline"
+      },
+      {
+        "command": "gitrescue.undo",
+        "title": "GitRescue: Undo Recovery"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs --clean --config tsup.config.ts"
+  },
+  "devDependencies": {
+    "@types/vscode": "1.101.0",
+    "@gitrescue/core": "workspace:*",
+    "zod": "^4"
+  }
+}
