@@ -1,0 +1,5 @@
+- [x] Inspect repository
+- [x] Workspace and SDK
+- [ ] CLI
+- [ ] Tests and distribution
+- [ ] Documentation and verification
