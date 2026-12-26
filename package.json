@@ -15,7 +15,7 @@
   "devDependencies": {
     "typescript": "^5.9",
     "@types/node": "^22",
-    "tsup": "^8",
+    "tsup": "^9",
     "vitest": "^4",
     "@vitest/coverage-v8": "^4",
     "eslint": "^9",
