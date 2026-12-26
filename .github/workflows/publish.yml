@@ -1,0 +1,56 @@
+name: Validate npm release
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter the exact version tag to publish after approval, or leave blank for a dry run
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm check && pnpm typecheck
+      - run: pnpm exec vitest run --coverage
+      - run: bash tests/smoke.sh
+      - run: |
+          mkdir tarballs
+          npm pack ./packages/core ./packages/cli ./packages/mcp --pack-destination tarballs
+          for file in tarballs/*.tgz; do
+            npm publish "$file" --dry-run --access public --ignore-scripts
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-candidates
+          path: tarballs/
+  publish:
+    needs: validate
+    if: vars.GITRESCUE_PUBLISH_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/v') && inputs.confirmation == github.ref_name
+    environment: npm-production
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-candidates
+          path: tarballs
+      - run: |
+          for file in tarballs/*.tgz; do
+            test "v$(tar -xOf "$file" package/package.json | jq -r .version)" = "$GITHUB_REF_NAME"
+          done
+          for file in tarballs/*.tgz; do
+            npm publish "$file" --access public --ignore-scripts --provenance
+          done
